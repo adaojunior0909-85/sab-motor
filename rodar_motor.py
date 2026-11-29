@@ -20,6 +20,9 @@
 #      [2026.11.26] ETAPA B DA V1.8, aprovada pelo responsável em 25/11 (juntada só depois da prévia com 2026 inteiro):
 #      a gravação passa para a V1.8; o motor refaz sozinho os dias ERA5 de 2026 gravados pela V1.7 (histórico travado).
 #      Para voltar à V1.7: 'gravar' -> 05b_motor_sab_v1_7_GRAVACAO.py.
+#      [2026.11.29] REVISÃO DA V1.8 (antes de qualquer gravação dela): fator 1 da chuva no Norte e no Sudeste, radiação
+#      do Norte x 0,941 e vento do Nordeste x 0,825, com a ETo refeita (verdade de chão D5/D6 do sab-pedidos). SHA novo.
+#      Rodar primeiro em 'simular' (prévia previa_v18.csv); gravar só com a autorização do responsável.
 #   2. Confere no texto do arquivo as travas: PROTEGER_HISTORICO = True e DATA_LIMITE_PROTECAO = '2025-12-31'
 #      (e SIMULAR = False no 05b, SIMULAR = True no 05a). Sem elas, para sem rodar nada.
 #   3. Liga o Earth Engine com a credencial do segredo EE_CREDENCIAL. Se falhar, para (nunca pede login).

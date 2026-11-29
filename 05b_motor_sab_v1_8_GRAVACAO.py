@@ -18,6 +18,18 @@
 #   - VERSAO_ALGORITMO = 'V1.8': os dias provisórios gravados pela V1.7 são refeitos sozinhos. A PRÉVIA compara a V1.7
 #     gravada com a V1.8 (previa_v18.csv): só a chuva pode mudar, e a razão observada em cada região e dia amostrado
 #     tem de ser a esperada (CRIT_C3_RAZAO).
+# REVISÃO DA V1.8 (29/11/2026), antes de qualquer gravação da V1.8. Decidida pela verdade de chão de 2026 do sab-pedidos
+#   (protocolos congelados antes dos dados: pesquisa/PROTOCOLO_D5_PLUVIOMETROS_2026.md e PROTOCOLO_D6_ESTACOES_INMET.md;
+#   resultados em pesquisa/resultados_decisiva/RESULTADOS_D5.md, RESULTADOS_D6.md e RESULTADOS_D6_VC.md). Trechos
+#   marcados com [V1.8 rev.]. Só os dias ERA5 (processarDia_Rota1); histórico, previsão e rota definitiva não mudam.
+#   - [V1.8 rev.] Chuva: razão C3 = 1 no Norte e no Sudeste (o D5, 1.964 pluviômetros da ANA, mostrou que a razão piora
+#     essas regiões: Norte +5,3 e Sudeste +9,1 p.p. contra -1,0 e +2,4 da V1.7); nas outras 3 regiões, a razão de 25/11.
+#   - [V1.8 rev.] Radiação do Norte x 0,941 e vento a 2 m do Nordeste x 0,825 (D6, estações automáticas do INMET: viés de
+#     2026 de +6,4% e +23%; ajustes aprovados na validação cruzada, metade das estações calibra e a outra confere).
+#   - [V1.8 rev.] A ETo é refeita (Penman-Monteith, a mesma função) com a radiação e o vento ajustados.
+#     A ET real e a transpiração mudam só onde passariam da ETo nova (o limite de sempre, em finalizar).
+#   - A PRÉVIA confere a razão observada V1.8/V1.7 da chuva, da radiação e do vento em cada região e dia (2%), e aceita
+#     mudança da ETo só no Norte e no Nordeste.
 # RESUMO DA FUNÇÃO: Autenticação, processamento e tarefas isoladas para clima-492922
 # MUDANÇA V1.7 (24/11/2026), sobre a V1.6. Só os dias de 2026 em diante; o histórico 1961-2025 continua travado.
 #   Trecho marcado com [V1.7 Rs]. Decidida pela auditoria K26 (22/11/2026) e pelo diagnóstico do repositório sab-pedidos
@@ -967,6 +979,13 @@ UFS_REGIAO_C3 = {   # [V1.8 C3] os mesmos estados de UFS_REGIAO (seção da pré
 }
 assert len(RAZAO_CHUVA_C3) == 12 and all(len(v) == 5 for v in RAZAO_CHUVA_C3.values())
 assert all(0.8 <= r <= 1.5 for v in RAZAO_CHUVA_C3.values() for r in v.values())
+# [V1.8 rev.] (29/11) fator 1 no Norte e no Sudeste (D5); a tabela de 25/11 fica guardada para registro
+RAZAO_CHUVA_C3_25NOV = {m: dict(v) for m, v in RAZAO_CHUVA_C3.items()}
+for _m in RAZAO_CHUVA_C3:
+    for _r in ('Norte', 'Sudeste'):
+        RAZAO_CHUVA_C3[_m][_r] = 1.0
+FATOR_RS_REGIAO = {'Norte': 0.941, 'Nordeste': 1.0, 'Centro-Oeste': 1.0, 'Sudeste': 1.0, 'Sul': 1.0}   # [V1.8 rev.] D6
+FATOR_U2_REGIAO = {'Norte': 1.0, 'Nordeste': 0.825, 'Centro-Oeste': 1.0, 'Sudeste': 1.0, 'Sul': 1.0}   # [V1.8 rev.] D6
 _estados_c3 = ee.FeatureCollection('FAO/GAUL/2015/level1').filter(ee.Filter.eq('ADM0_NAME', 'Brazil'))
 _cache_razao_c3 = {}
 
@@ -979,9 +998,23 @@ def razao_chuva_c3(mes):
         _cache_razao_c3[mes] = img.rename('razao_c3')
     return _cache_razao_c3[mes]
 
+_cache_fator_regiao = {}
+
+def fator_regiao(tabela, nome):
+    """[V1.8 rev.] Imagem com o fator de cada região (estados pintados como na razão C3); fora delas, 1."""
+    if nome not in _cache_fator_regiao:
+        img = ee.Image.constant(1.0).toFloat()
+        for reg, ufs in UFS_REGIAO_C3.items():
+            img = img.paint(_estados_c3.filter(ee.Filter.inList('ADM1_NAME', ufs)), tabela[reg])
+        _cache_fator_regiao[nome] = img.rename(nome)
+    return _cache_fator_regiao[nome]
+
 def processarDia_Rota1(data_str):
     c = _componentes_era5(data_str)
     c['pr_mm'] = c['pr_mm'].multiply(razao_chuva_c3(int(data_str[5:7]))).rename('pr_mm')   # [V1.8 C3]
+    c['rs'] = c['rs'].multiply(fator_regiao(FATOR_RS_REGIAO, 'fator_rs')).rename('rs')        # [V1.8 rev.]
+    c['u2'] = c['u2'].multiply(fator_regiao(FATOR_U2_REGIAO, 'fator_u2')).rename('u2')        # [V1.8 rev.]
+    c['et_potencial'] = eto_penman_monteith(c['tmax_C'], c['tmin_C'], c['RH'], c['u2'], c['rs'], data_str)  # [V1.8 rev.]
     img = expandir_borda(ee.Image.cat([c[b] for b in ORDEM_BANDAS]).toFloat())
     return finalizar(img, {
         'system:time_start': ee.Date(data_str).millis(),
@@ -1719,7 +1752,8 @@ UFS_REGIAO = {
 CODIGO_REGIAO = {reg: k for k, reg in enumerate(UFS_REGIAO, start=1)}   # 0 = pixel fora das UFs listadas
 BANDAS_PREVIA = list(ORDEM_BANDAS)   # as 16 bandas do SAB
 # [V1.6] O que muda nos dias provisórios gravados pela V1.5:
-BANDAS_MUDAM = ('pr_mm', 'runoff_sup_mm', 'runoff_sub_mm')   # [V1.8] só a chuva (o escoamento: revisão do ERA5, abaixo)
+BANDAS_MUDAM = ('pr_mm', 'runoff_sup_mm', 'runoff_sub_mm', 'rs', 'u2', 'et_potencial', 'et_real', 'transpiracao_mm')
+# ^ [V1.8 rev.] + Rs, vento, ETo; ET real e transpiração só pelo limite ET real <= ETo e transpiração <= ET real (finalizar)   # [V1.8] só a chuva (o escoamento: revisão do ERA5, abaixo)
 # O escoamento não muda na conta da V1.6, mas é variável acumulada do ERA5-Land, que o ECMWF revisou na fonte em
 # jan-set/2026 (K17/K18): pode sair diferente do gravado pela V1.5 sem erro do motor. Fica fora do critério "igual".
 BANDAS_REVISAO_ERA5 = ('runoff_sup_mm', 'runoff_sub_mm')
@@ -1766,8 +1800,10 @@ CRIT_SOLO_BRASIL = 2.0               # (V1.4/V1.5; mantido só para os testes an
 CRIT_SOLO_REGIAO = 10.0
 # A chuva e a radiação são acumuladas do ERA5-Land: a revisão do ECMWF na fonte (jan-set/2026) também mexe nelas, por
 # isso os limites delas são mais largos. O teto do céu claro é conferido pixel a pixel na coerência física.
-CRIT_V16_BRASIL = {'RH': 0.5, 'u2': 0.5, 'et_potencial': 0.5, 'rs': 0.5, 'pr_mm': 50.0}   # [V1.8] só a chuva muda (até +50%, o teto da razão)
+CRIT_V16_BRASIL = {'RH': 0.5, 'u2': 6.0, 'et_potencial': 4.0, 'rs': 4.0, 'pr_mm': 50.0}   # [V1.8 rev.] Rs N, vento NE, ETo   # [V1.8] só a chuva muda (até +50%, o teto da razão)
 CRIT_V16_REGIAO = {'RH': 0.5, 'u2': 0.5, 'et_potencial': 0.5, 'rs': 0.5, 'pr_mm': 50.0}
+CRIT_ETO_REGIAO = {'Norte': 10.0, 'Nordeste': 10.0}   # [V1.8 rev.] a ETo só pode mudar onde mudaram Rs ou vento
+RAZAO_ESPERADA_REV = {'rs': FATOR_RS_REGIAO, 'u2': FATOR_U2_REGIAO}   # [V1.8 rev.] conferidas como a razão C3
 CRIT_C3_RAZAO = 0.02      # [V1.8] |razão observada / RAZAO_CHUVA_C3 - 1| máx. por região e dia (a borda das regiões
                           # da prévia, GAUL simplificado a 500 m, difere pouco da pintura do C3, GAUL 2015)
 CRIT_C3_CHUVA_MIN = 0.1   # mm: região e dia com menos chuva média que isto ficam fora da conferência da razão
@@ -1998,9 +2034,12 @@ def _resumir_previa(df, motivos_simulacao, dias_previstos=None):
             falhas.append(f"a prévia não conseguiu calcular a região {r}")
             continue
         for banda, col in col_v16.items():                                         # [V1.6]
+            if banda in RAZAO_ESPERADA_REV:                                        # [V1.8 rev.] razão abaixo
+                continue
             v = por_regiao.loc[r, col]
-            if abs(v) > CRIT_V16_REGIAO[banda]:
-                falhas.append(f"{col} no {r} = {v:+.2f}% (limite ±{CRIT_V16_REGIAO[banda]:g}%)")
+            lim = CRIT_ETO_REGIAO.get(r, CRIT_V16_REGIAO[banda]) if banda == 'et_potencial' else CRIT_V16_REGIAO[banda]
+            if abs(v) > lim:
+                falhas.append(f"{col} no {r} = {v:+.2f}% (limite ±{lim:g}%)")
     # [V1.8 C3] a razão aplicada em cada região e dia amostrado é a esperada (V1.8 / V1.7 = RAZAO_CHUVA_C3)
     for _, linha in df[df['regiao'].isin(list(UFS_REGIAO))].iterrows():
         if linha['a_pr_mm'] >= CRIT_C3_CHUVA_MIN:
@@ -2009,6 +2048,14 @@ def _resumir_previa(df, motivos_simulacao, dias_previstos=None):
             if abs(obs / esperada - 1) > CRIT_C3_RAZAO:
                 falhas.append(f"{linha['data']} {linha['regiao']}: chuva V1.8/V1.7 = {obs:.4f}, esperada "
                               f"{esperada:.4f} (tolerância {100 * CRIT_C3_RAZAO:g}%)")
+    # [V1.8 rev.] radiação e vento: a razão observada em cada região e dia é a esperada (FATOR_RS/U2_REGIAO)
+    for banda, tab in RAZAO_ESPERADA_REV.items():
+        for _, linha in df[df['regiao'].isin(list(UFS_REGIAO))].iterrows():
+            if linha[f'a_{banda}'] > 0:
+                obs = linha[f'n_{banda}'] / linha[f'a_{banda}']
+                if abs(obs / tab[linha['regiao']] - 1) > CRIT_C3_RAZAO:
+                    falhas.append(f"{linha['data']} {linha['regiao']}: {banda} V1.8/V1.7 = {obs:.4f}, esperada "
+                                  f"{tab[linha['regiao']]:.4f} (tolerância {100 * CRIT_C3_RAZAO:g}%)")
     # Controles da própria prévia: dias suficientes e regiões cobrindo o país
     n_dias = df['data'].nunique()
     if dias_previstos and n_dias < math.ceil(CRIT_MIN_DIAS * dias_previstos):
