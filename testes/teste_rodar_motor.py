@@ -26,6 +26,14 @@ texto = open(os.path.join(RAIZ, rm.ARQUIVOS['gravar']), encoding='utf-8').read()
 confere(rm.conferir_travas(texto.replace('PROTEGER_HISTORICO = True', 'PROTEGER_HISTORICO = False'), 'gravar') != [],
         'trava do histórico desligada: não roda')
 confere(rm.conferir_travas(texto, 'simular') != [], 'arquivo de gravação no modo simular: não roda')
+# [2026.12.04] V1.7b: os dias provisórios V1.8 (gravar_v18.py do sab-pedidos) não são refeitos pela V1.7
+import re  # noqa: E402
+for modo, arq in rm.ARQUIVOS.items():
+    t = open(os.path.join(RAIZ, arq), encoding='utf-8').read()
+    m = re.search(r"^ALGORITMOS_PROVISORIOS_ACEITOS\s*=\s*\(([^)]*)\)", t, re.M)
+    confere(bool(m) and "'V1.8'" in m.group(1), f'{arq}: mantém os dias provisórios V1.8')
+    confere('if alg not in ALGORITMOS_PROVISORIOS_ACEITOS:' in t and 'if alg != VERSAO_ALGORITMO:\n            return \'precisa_upgrade\'' not in t,
+            f'{arq}: status_dia usa a lista de provisórios aceitos')
 ops = [{'metadata': {'description': 'SABPED_P1_002', 'state': 'RUNNING'}},
        {'metadata': {'description': 'SABPED_P1_003', 'state': 'COMPLETED'}},
        {'metadata': {'description': 'SAB_2026_11_01_C1', 'state': 'RUNNING'}}]

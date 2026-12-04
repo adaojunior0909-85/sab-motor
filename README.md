@@ -11,6 +11,7 @@ cada execução). V1.6 revista em 08/11/2026 depois da K21: UR pelo EQM, vento d
 | `05b_motor_sab_v1_6_GRAVACAO.py` | Motor V1.6 gravando (dias de 2026 do `SAB_V1`; histórico até 2025-12-31 travado) |
 | `05a_motor_sab_v1_6_SIMULACAO.py` | O mesmo motor em simulação (não grava nada) |
 | `05b_motor_sab_v1_5_GRAVACAO.py`, `05a_motor_sab_v1_5_SIMULACAO.py` | Versão anterior, só para voltar atrás |
+| `05b_motor_sab_v1_7b_GRAVACAO.py`, `05a_motor_sab_v1_7b_SIMULACAO.py` | **V1.7b (04/12/2026)**: contas da V1.7, mas mantém os dias provisórios de 2026 gravados com a V1.8 (gravação pelo `rotinas/gravacao/gravar_v18.py` do sab-pedidos, só com o "pode gravar") |
 | `rodar_motor.py` | Lançador: confere o SHA-256 e as travas, liga o Earth Engine, espera os pedidos por e-mail em andamento e roda o motor |
 | `.github/workflows/motor_05b.yml` | Agendamento (23h07, uma vez por dia) e execução manual |
 | `testes/teste_rodar_motor.py` | Testes do lançador (rodam antes de cada execução) |
