@@ -14,6 +14,9 @@
 #      idênticos à V1.6; em 15/03, só Rs, ETo, ET real e transpiração mudam, em 0,1% dos pixels, os do litoral). A
 #      gravação passa para a V1.7: o motor refaz sozinho os dias de 2026 gravados pela V1.6. Para voltar à V1.6, basta
 #      'gravar' -> 05b_motor_sab_v1_6_GRAVACAO.py.
+#      [2026.12.04] V1.7b: igual à V1.7 nas contas, mas NÃO refaz os dias provisórios de 2026 gravados com a V1.8
+#      (sab-pedidos rotinas/gravacao/gravar_v18.py, só com o "pode gravar"). Juntar ANTES da troca. Para voltar,
+#      'gravar' -> 05b_motor_sab_v1_7_GRAVACAO.py (mas então a V1.7 refaz os dias V1.8 na noite seguinte).
 #   2. Confere no texto do arquivo as travas: PROTEGER_HISTORICO = True e DATA_LIMITE_PROTECAO = '2025-12-31'
 #      (e SIMULAR = False no 05b, SIMULAR = True no 05a). Sem elas, para sem rodar nada.
 #   3. Liga o Earth Engine com a credencial do segredo EE_CREDENCIAL. Se falhar, para (nunca pede login).
@@ -32,9 +35,9 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
-VERSAO = '2026.11.25'
+VERSAO = '2026.12.04'
 PROJETO = 'clima-492922'
-ARQUIVOS = {'gravar': '05b_motor_sab_v1_7_GRAVACAO.py', 'simular': '05a_motor_sab_v1_7_SIMULACAO.py'}   # [2026.11.25] etapa B da V1.7
+ARQUIVOS = {'gravar': '05b_motor_sab_v1_7b_GRAVACAO.py', 'simular': '05a_motor_sab_v1_7b_SIMULACAO.py'}   # [2026.12.04] V1.7b: mantém os dias V1.8 gravados
 ESPERA_PEDIDOS_MIN = 45
 INTERVALO_S = 60
 ATIVOS = ('READY', 'RUNNING', 'PENDING', 'SUBMITTED')
