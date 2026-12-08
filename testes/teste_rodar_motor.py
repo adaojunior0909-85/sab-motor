@@ -31,7 +31,7 @@ import re  # noqa: E402
 for modo, arq in rm.ARQUIVOS.items():
     t = open(os.path.join(RAIZ, arq), encoding='utf-8').read()
     m = re.search(r"^ALGORITMOS_PROVISORIOS_ACEITOS\s*=\s*\(([^)]*)\)", t, re.M)
-    confere(bool(m) and "'V1.8'" in m.group(1), f'{arq}: mantém os dias provisórios V1.8')
+    confere(bool(m) and "'V1.8'" in m.group(1) and "'V1.9'" in m.group(1), f'{arq}: mantém os dias provisórios V1.8 e V1.9')
     confere('if alg not in ALGORITMOS_PROVISORIOS_ACEITOS:' in t and 'if alg != VERSAO_ALGORITMO:\n            return \'precisa_upgrade\'' not in t,
             f'{arq}: status_dia usa a lista de provisórios aceitos')
 ops = [{'metadata': {'description': 'SABPED_P1_002', 'state': 'RUNNING'}},

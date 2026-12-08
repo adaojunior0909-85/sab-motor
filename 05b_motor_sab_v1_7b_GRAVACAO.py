@@ -7,7 +7,8 @@
 #   - [V1.7b] Dias provisórios ERA5 de 2026 gravados com a V1.8 (cópia do SAB_SIM/V18S pelo gravar_v18.py, com o
 #     "pode gravar" do responsável) contam como 'gravado' e NÃO são refeitos pela V1.7: sem isso, a regra "provisórios
 #     acompanham sempre a versão atual" refaria na noite seguinte todos os dias trocados. ALGORITMOS_PROVISORIOS_ACEITOS
-#     lista as versões mantidas. Os dias novos (depois do congelamento de 23/11) continuam V1.7 até o motor V1.8.
+#     lista as versões mantidas. [V1.7c, 08/12/2026] Também os dias gravados com a V1.9 (gravar_v18.py com
+#     GRAVAR_VERSAO=V1.9), a última versão do SAB_V1; o resto vai ao SAB_V2. Os dias novos (depois do congelamento de 23/11) continuam V1.7 até o motor V1.8.
 # MUDANÇA V1.7 (24/11/2026), sobre a V1.6. Só os dias de 2026 em diante; o histórico 1961-2025 continua travado.
 #   Trecho marcado com [V1.7 Rs]. Decidida pela auditoria K26 (22/11/2026) e pelo diagnóstico do repositório sab-pedidos
 #   (pesquisa/diagnostico_rs_litoral.py, rodado no Earth Engine):
@@ -186,8 +187,8 @@ PREVIA_DIAS_DO_MES = (15,)       # dias de cada mês provisório usados na prév
 # False: vizinho mais próximo, como todo o histórico 1961-2025 foi gravado. Decida pela prévia.
 SOLO_BILINEAR = True
 # Algoritmos aceitos nos dias definitivos: esses dias nunca são recalculados por mudança de versão
-ALGORITMOS_DEFINITIVOS_VALIDOS = ('V1.0', VERSAO_PATCH, 'V1.2', 'V1.3', 'V1.4', 'V1.5', 'V1.6', 'V1.7', 'V1.8')   # [V4 M05-22] [V1.6] [V1.7] [V1.7b]
-ALGORITMOS_PROVISORIOS_ACEITOS = (VERSAO_ALGORITMO, 'V1.8')   # [V1.7b] provisórios mantidos (a V1.8 vem do gravar_v18.py)
+ALGORITMOS_DEFINITIVOS_VALIDOS = ('V1.0', VERSAO_PATCH, 'V1.2', 'V1.3', 'V1.4', 'V1.5', 'V1.6', 'V1.7', 'V1.8', 'V1.9')   # [V4 M05-22] [V1.6] [V1.7] [V1.7b] [V1.7c]
+ALGORITMOS_PROVISORIOS_ACEITOS = (VERSAO_ALGORITMO, 'V1.8', 'V1.9')   # [V1.7b] [V1.7c] provisórios mantidos (V1.8 e V1.9 vêm do gravar_v18.py)
 # [V4 M05-22] Sem a versão atual na tupla, os definitivos dela seriam reexportados a cada execução.
 assert VERSAO_ALGORITMO in ALGORITMOS_DEFINITIVOS_VALIDOS, "Inclua VERSAO_ALGORITMO em ALGORITMOS_DEFINITIVOS_VALIDOS."
 # False (decisão atual): o histórico V1.0 NÃO é regravado; a correção de umidade do solo e
