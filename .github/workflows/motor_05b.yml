@@ -5,11 +5,17 @@
 # de Brasília; K21 parte G). Serve para a V1.5 (rodar_motor.py 2026.11.01) e para a V1.6 (rodar_motor.py 2026.11.08):
 # quem escolhe a versão do motor é o rodar_motor.py. À mão (aba Actions > Motor SAB > Run workflow) dá para rodar o 05a
 # (simulação, o padrão) ou o 05b. Uma execução por vez (concurrency): nunca dois motores juntos.
+# [2026.12.11] HORÁRIO NOVO, 01h-03h de Brasília (autorizado pelo responsável em 10/12/2026, 23h51). Desde 15/11 o
+# GitHub atrasa o agendamento das 02h07 UTC de 7 a 22 h (mediana 8 h; em 03/12 nem disparou). Quem dispara a gravação
+# agora é o Apps Script do sab-pedidos (gatilho diário das 01h de Brasília, função dispararMotorDiario), por
+# workflow_dispatch com modo=gravar, que começa no mesmo minuto. O cron abaixo fica SÓ como reserva: se já houve uma
+# gravação com sucesso (ou em andamento) nas últimas 20 h, a rodada agendada pula sem rodar nada.
 name: Motor SAB
+run-name: "Motor SAB (${{ github.event_name == 'schedule' && 'gravar, reserva do cron' || inputs.modo }})"
 
 on:
   schedule:
-    - cron: '7 2 * * *'     # 02h07 UTC = 23h07 de Brasília
+    - cron: '7 2 * * *'     # 02h07 UTC = 23h07 de Brasília; [2026.12.11] só reserva do disparo das 01h (Apps Script)
   workflow_dispatch:
     inputs:
       modo:
@@ -20,13 +26,39 @@ on:
 
 permissions:
   contents: write     # só para o registro mensal de atividade (ATIVIDADE.md), que mantém o agendamento ligado
+  actions: read       # [2026.12.11] a guarda do cron reserva consulta as rodadas anteriores deste workflow
 
 concurrency:
   group: motor-sab
   cancel-in-progress: false
 
 jobs:
+  guarda:
+    # [2026.12.11] Só a rodada do cron (reserva) é conferida: pula se o disparo das 01h já gravou nas últimas 20 h.
+    runs-on: ubuntu-latest
+    outputs:
+      pular: ${{ steps.conferir.outputs.pular }}
+    steps:
+      - id: conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ "$EVENTO" != "schedule" ]; then echo "pular=nao" >> "$GITHUB_OUTPUT"; exit 0; fi
+          desde=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/motor_05b.yml/runs?event=workflow_dispatch&created=>=$desde&per_page=50" \
+                --jq '[.workflow_runs[] | select((.display_title | test("gravar")) and (.conclusion == "success" or .status != "completed"))] | length') || n=0
+          if [ "${n:-0}" -gt 0 ]; then
+            echo "✅ $n gravação(ões) disparada(s) pelo Apps Script desde $desde (UTC): a reserva do cron pula."
+            echo "pular=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "⚠️ Nenhuma gravação desde $desde (UTC): o cron reserva grava agora."
+            echo "pular=nao" >> "$GITHUB_OUTPUT"
+          fi
+
   motor:
+    needs: guarda
+    if: needs.guarda.outputs.pular != 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -72,7 +104,7 @@ jobs:
         run: rm -f ~/.config/earthengine/credentials
 
       - name: Registro mensal de atividade (o GitHub desliga agendamentos de repositório parado há 60 dias)
-        if: success() && github.event_name == 'schedule'
+        if: success() && (github.event_name == 'schedule' || inputs.modo == 'gravar')   # [2026.12.11] também no disparo das 01h
         run: |
           echo "Última execução agendada do motor registrada no mês: $(date -u +%Y-%m)" > ATIVIDADE.md
           if ! git diff --quiet -- ATIVIDADE.md 2>/dev/null || ! git ls-files --error-unmatch ATIVIDADE.md >/dev/null 2>&1; then
