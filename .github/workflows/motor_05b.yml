@@ -10,6 +10,12 @@
 # agora é o Apps Script do sab-pedidos (gatilho diário das 01h de Brasília, função dispararMotorDiario), por
 # workflow_dispatch com modo=gravar, que começa no mesmo minuto. O cron abaixo fica SÓ como reserva: se já houve uma
 # gravação com sucesso (ou em andamento) nas últimas 20 h, a rodada agendada pula sem rodar nada.
+# [2026.12.12] V1.9 NA SAÍDA DO MOTOR (pedido do responsável em 12/12/2026: "os próximos dias gerados automaticamente
+# como era antes", "para todos, até para previsão"). O arquivo do motor e o SHA-256 NÃO mudam: o motor continua gravando
+# a V1.7b. Logo depois dele, na mesma rodada e só no modo gravar, a diária V1.9 do sab-pedidos (branch validacoes-2,
+# rotinas/gravacao/v18_diario.py rodar) leva à V1.9 os dias novos de ERA5 e a previsão GFS de 2026, com cópia de
+# segurança de cada dia antes da troca. Dias de 2027 ficam na V1.7 (os fatores da V1.9 cobrem só 2026). Se a diária
+# falhar, o motor continua verde (a reserva do cron não refaz o motor) e uma issue neste repositório avisa o responsável.
 name: Motor SAB
 run-name: "Motor SAB (${{ github.event_name == 'schedule' && 'gravar, reserva do cron' || inputs.modo }})"
 
@@ -27,6 +33,7 @@ on:
 permissions:
   contents: write     # só para o registro mensal de atividade (ATIVIDADE.md), que mantém o agendamento ligado
   actions: read       # [2026.12.11] a guarda do cron reserva consulta as rodadas anteriores deste workflow
+  issues: write       # [2026.12.12] só para avisar o responsável se a diária V1.9 falhar
 
 concurrency:
   group: motor-sab
@@ -87,6 +94,56 @@ jobs:
           MODO: ${{ github.event_name == 'schedule' && 'gravar' || inputs.modo }}
           PYTHONUNBUFFERED: '1'
         run: python rodar_motor.py
+
+      # [2026.12.12] Diária V1.9 logo depois do motor, só no modo gravar e só se o motor terminou bem. Usa a mesma
+      # credencial do Earth Engine (apagada no passo "Apagar a credencial da máquina", que vem depois). O código vem
+      # do sab-pedidos (público) e só troca um dia no SAB_V1 com o "pode gravar" de AUTORIZACAO_V19_DIARIO.txt.
+      - name: Baixar a diária V1.9 (sab-pedidos, validacoes-2)
+        if: success() && (github.event_name == 'schedule' || inputs.modo == 'gravar')
+        uses: actions/checkout@v5
+        with:
+          repository: adaojunior0909-85/sab-pedidos
+          ref: validacoes-2
+          path: sab-pedidos
+
+      - name: Diária V1.9 (dias novos de ERA5 e previsão GFS de 2026)
+        id: diaria
+        if: success() && (github.event_name == 'schedule' || inputs.modo == 'gravar')
+        continue-on-error: true
+        env:
+          GRAVAR_VERSAO: 'V1.9'
+          GRAVAR_SIM: 'V19R'
+          TEMPO_MAX_MIN: '120'
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: '1'
+        run: |
+          pip install -r sab-pedidos/requirements.txt -r sab-pedidos/pesquisa/requirements.txt
+          cd sab-pedidos
+          set +e
+          python -W ignore rotinas/gravacao/v18_diario.py rodar
+          rc=$?
+          set -e
+          echo "### Diária V1.9 (saída $rc)" >> "$GITHUB_STEP_SUMMARY"
+          tail -n 3 rotinas/gravacao/GRAVAR_V19.md >> "$GITHUB_STEP_SUMMARY" || true
+          exit $rc
+
+      - name: Guardar o registro da diária V1.9
+        if: always() && steps.diaria.outcome != '' && steps.diaria.outcome != 'skipped'
+        uses: actions/upload-artifact@v6
+        with:
+          name: diaria-v19
+          path: sab-pedidos/rotinas/gravacao/GRAVAR_V19.md
+          if-no-files-found: ignore
+
+      - name: Avisar o responsável se a diária V1.9 falhou
+        if: always() && steps.diaria.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RODADA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues" \
+            -f title="Diária V1.9 falhou em $(TZ=America/Sao_Paulo date +%d/%m/%Y)" \
+            -f body="@adaojunior0909-85 o motor gravou a V1.7b normalmente, mas a diária V1.9 falhou nesta rodada: $RODADA. Os dias que não foram trocados continuam na V1.7 no SAB_V1." || true
 
       - name: Guardar a prévia da simulação
         if: always() && github.event_name == 'workflow_dispatch' && inputs.modo == 'simular'
