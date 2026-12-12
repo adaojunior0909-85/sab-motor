@@ -3,7 +3,7 @@
 # TÍTULO: MOTOR MESTRE OPERACIONAL SAB V1.7 - SCRIPT 1 (CONTA CLIMA)
 # RESUMO DA FUNÇÃO: Autenticação, processamento e tarefas isoladas para clima-492922
 # MUDANÇA V1.7d (12/12/2026, decisão do responsável: "Faça a trava de atualização até 31/12/2026 para v1 até 1.9.
-#   Somente o V2 terá a atualização para frente"). TRAVA DO FIM: nenhum dia depois de DATA_LIMITE_FIM
+#   Somente o V terá a atualização para frente"). TRAVA DO FIM: nenhum dia depois de DATA_LIMITE_FIM
 #   ('2026-12-31') é criado, exportado, recalculado ou substituído, nem pela rota ERA5 nem pela previsão GFS. Os dias
 #   de dezembro de 2026 continuam recebendo o ERA5 quando ele chegar (em janeiro de 2027). Contas iguais às da V1.7b
 #   (VERSAO_ALGORITMO continua 'V1.7'); mudam só o fim do horizonte, o fim da janela ERA5 e a última barreira.
