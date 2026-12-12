@@ -35,9 +35,9 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
-VERSAO = '2026.12.04'
+VERSAO = '2026.12.12'
 PROJETO = 'clima-492922'
-ARQUIVOS = {'gravar': '05b_motor_sab_v1_7b_GRAVACAO.py', 'simular': '05a_motor_sab_v1_7b_SIMULACAO.py'}   # [2026.12.04] V1.7b: mantém os dias V1.8 gravados
+ARQUIVOS = {'gravar': '05b_motor_sab_v1_7d_GRAVACAO.py', 'simular': '05a_motor_sab_v1_7d_SIMULACAO.py'}   # [2026.12.12] V1.7d: trava do fim do SAB_V1 em 2026-12-31 (antes V1.7b)
 ESPERA_PEDIDOS_MIN = 45
 INTERVALO_S = 60
 ATIVOS = ('READY', 'RUNNING', 'PENDING', 'SUBMITTED')
@@ -66,6 +66,8 @@ def conferir_travas(texto, modo):
         problemas.append('PROTEGER_HISTORICO não está True')
     if not re.search(r"^DATA_LIMITE_PROTECAO = '2025-12-31'", texto, re.M):
         problemas.append("DATA_LIMITE_PROTECAO não é '2025-12-31'")
+    if not re.search(r"^DATA_LIMITE_FIM = '2026-12-31'", texto, re.M):   # [2026.12.12] o SAB_V1 termina em 31/12/2026
+        problemas.append("DATA_LIMITE_FIM não é '2026-12-31'")
     simular = re.search(r'^SIMULAR = (True|False)\b', texto, re.M)
     if not simular or simular.group(1) != ('False' if modo == 'gravar' else 'True'):
         problemas.append(f"SIMULAR deveria ser {'False' if modo == 'gravar' else 'True'} no arquivo do modo {modo}")
@@ -118,7 +120,7 @@ def main():
     if problemas:
         print('❌ Travas de segurança erradas: ' + '; '.join(problemas) + '. Nada foi rodado.')
         return 4
-    print('🛡️ Travas conferidas: PROTEGER_HISTORICO = True, limite 2025-12-31, SIMULAR certo para o modo.')
+    print('🛡️ Travas conferidas: PROTEGER_HISTORICO = True, limite 2025-12-31, fim do SAB_V1 2026-12-31, SIMULAR certo para o modo.')
     import ee
     try:
         ee.Initialize(project=PROJETO)

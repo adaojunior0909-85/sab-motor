@@ -26,6 +26,15 @@ texto = open(os.path.join(RAIZ, rm.ARQUIVOS['gravar']), encoding='utf-8').read()
 confere(rm.conferir_travas(texto.replace('PROTEGER_HISTORICO = True', 'PROTEGER_HISTORICO = False'), 'gravar') != [],
         'trava do histórico desligada: não roda')
 confere(rm.conferir_travas(texto, 'simular') != [], 'arquivo de gravação no modo simular: não roda')
+# [2026.12.12] V1.7d: o SAB_V1 termina em 2026-12-31 (decisão do responsável); sem a trava do fim, não roda
+confere(rm.conferir_travas(texto.replace("DATA_LIMITE_FIM = '2026-12-31'", "DATA_LIMITE_FIM = '2027-12-31'"), 'gravar') != [],
+        'trava do fim do SAB_V1 mudada: não roda')
+confere(rm.conferir_travas(texto.replace("DATA_LIMITE_FIM = '2026-12-31'\n", ''), 'gravar') != [],
+        'trava do fim do SAB_V1 ausente: não roda')
+for modo, arq in rm.ARQUIVOS.items():
+    t = open(os.path.join(RAIZ, arq), encoding='utf-8').read()
+    confere(t.count('DATA_LIMITE_FIM') >= 6 and 'min(ultima_data_era5, DATA_LIMITE_FIM)' in t and 'if d > DATA_LIMITE_FIM:' in t,
+            f'{arq}: trava do fim no horizonte GFS, na janela ERA5 e na última barreira')
 # [2026.12.04] V1.7b: os dias provisórios V1.8 (gravar_v18.py do sab-pedidos) não são refeitos pela V1.7
 import re  # noqa: E402
 for modo, arq in rm.ARQUIVOS.items():
