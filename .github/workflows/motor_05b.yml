@@ -98,12 +98,17 @@ jobs:
       # [2026.12.12] Diária V1.9 logo depois do motor, só no modo gravar e só se o motor terminou bem. Usa a mesma
       # credencial do Earth Engine (apagada no passo "Apagar a credencial da máquina", que vem depois). O código vem
       # do sab-pedidos (público) e só troca um dia no SAB_V1 com o "pode gravar" de AUTORIZACAO_V19_DIARIO.txt.
-      - name: Baixar a diária V1.9 (sab-pedidos, validacoes-2)
+      # [2026.12.16] Versão FIXA da diária (pedido do responsável em 16/12/2026, 05h09 de Brasília: "Pode abrir PR no
+      # sab-motor para a diária V1.9 rodar um commit fixo do validacoes-2, sem mudar o motor"). O commit abaixo é o
+      # validacoes-2 de 16/12/2026 07h28 UTC; o código da diária (rotinas/gravacao, pesquisa/cascata, pesquisa/escoamento,
+      # requirements) é o mesmo que rodou bem na gravação de 16/12 04h20 UTC. Um commit novo no validacoes-2 não muda mais o
+      # que a diária grava: trocar de versão pede um PR aqui, que muda só esta linha.
+      - name: Baixar a diária V1.9 (sab-pedidos, validacoes-2, commit fixo)
         if: success() && (github.event_name == 'schedule' || inputs.modo == 'gravar')
         uses: actions/checkout@v5
         with:
           repository: adaojunior0909-85/sab-pedidos
-          ref: validacoes-2
+          ref: f7ae29d92d71a52f6fec8cf05a24c6d332dd1db7   # validacoes-2 em 16/12/2026 07h28 UTC
           path: sab-pedidos
 
       - name: Diária V1.9 (dias novos de ERA5 e previsão GFS de 2026)
