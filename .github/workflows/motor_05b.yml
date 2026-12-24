@@ -100,7 +100,7 @@ jobs:
       # do sab-pedidos (público) e só troca um dia no SAB_V1 com o "pode gravar" de AUTORIZACAO_V19_DIARIO.txt.
       # [2026.12.16] Versão FIXA da diária (pedido do responsável em 16/12/2026, 05h09 de Brasília: "Pode abrir PR no
       # sab-motor para a diária V1.9 rodar um commit fixo do validacoes-2, sem mudar o motor"). O commit abaixo é o
-      # validacoes-2 de 16/12/2026 07h28 UTC; o código da diária (rotinas/gravacao, pesquisa/cascata, pesquisa/escoamento,
+      # validacoes-2 de 24/12/2026, nº 391. No anterior, de 16/12/2026 07h28 UTC, o código da diária (rotinas/gravacao, pesquisa/cascata, pesquisa/escoamento,
       # requirements) é o mesmo que rodou bem na gravação de 16/12 04h20 UTC. Um commit novo no validacoes-2 não muda mais o
       # que a diária grava: trocar de versão pede um PR aqui, que muda só esta linha.
       - name: Baixar a diária V1.9 (sab-pedidos, validacoes-2, commit fixo)
@@ -108,7 +108,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: adaojunior0909-85/sab-pedidos
-          ref: f7ae29d92d71a52f6fec8cf05a24c6d332dd1db7   # validacoes-2 em 16/12/2026 07h28 UTC
+          ref: 7f79c0f7f63ed3f1b80390440668eba9eba339ed   # validacoes-2, nº 391, 24/12/2026
           path: sab-pedidos
 
       - name: Diária V1.9 (dias novos de ERA5 e previsão GFS de 2026)
